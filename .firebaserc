@@ -1,5 +1,18 @@
 {
   "projects": {
     "default": "doublly-7a62d"
-  }
+  },
+  "targets": {
+    "doublly-7a62d": {
+      "hosting": {
+        "legacy": [
+          "doublly-7a62d"
+        ],
+        "main": [
+          "doublly"
+        ]
+      }
+    }
+  },
+  "etags": {}
 }

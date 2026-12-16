@@ -51,7 +51,7 @@ export function BetaTestersPage() {
           <li>Estado do movimento com histórico de transições.</li>
         </ul>
 
-        <h4 className="mt-4 text-sm font-semibold text-gray-900">Evolução funcional</h4>
+        <h3 className="mt-6 text-sm font-semibold text-gray-900">Evolução</h3>
         <ul className="mt-2 space-y-1.5 text-sm text-gray-700">
           <li>Movimentos recorrentes.</li>
           <li>Metas de poupança.</li>
@@ -59,12 +59,8 @@ export function BetaTestersPage() {
           <li>Partilha de projeto.</li>
           <li>Reconciliação de conta.</li>
           <li>Alertas e notificações.</li>
+          <li>Templates de projeto para acelerar a criação de novos projetos.</li>
           <li>App Android nativa.</li>
-        </ul>
-
-        <h4 className="mt-4 text-sm font-semibold text-gray-900">Templates de projeto</h4>
-        <ul className="mt-2 space-y-1.5 text-sm text-gray-700">
-          <li>Sistema de templates para acelerar a criação de novos projetos.</li>
         </ul>
       </section>
     </div>
