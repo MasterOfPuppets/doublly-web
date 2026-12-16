@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { signInWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, signInWithRedirect } from 'firebase/auth'
 import { auth } from '../../lib/firebase'
+import backgroundUrl from '../../assets/background.webp'
 
 export function LoginPage() {
   const [email, setEmail] = useState('')
@@ -54,8 +55,11 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gray-50 px-4">
-      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-md">
+    <div
+      className="flex min-h-screen items-center justify-center bg-gray-950 bg-cover bg-center px-4 lg:justify-start lg:pl-[10%]"
+      style={{ backgroundImage: `url(${backgroundUrl})` }}
+    >
+      <div className="w-full max-w-sm rounded-2xl bg-white p-8 shadow-2xl">
         <h1 className="mb-6 text-center text-2xl font-bold text-gray-900">
           Sign in to Doublly
         </h1>
