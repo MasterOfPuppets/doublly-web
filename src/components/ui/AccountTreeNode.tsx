@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
-import type { AccountTreeDto, MovementDto } from '../../types'
-import { accountService, movementService } from '../../services/accountService'
+import type { AccountTreeDto, TransactionDto } from '../../types'
+import { accountService, transactionService } from '../../services/accountService'
 import { useAccountStore } from '../../stores/accountStore'
 import { computeBudgetDelta, type BudgetDeltaMode } from '../../lib/accountState'
 import { formatCurrencyEUR } from '../../lib/currency'
@@ -8,25 +8,25 @@ import { useAppDialog } from './AppDialog'
 import { useDroppable, useDndContext, useDraggable } from '@dnd-kit/core'
 import { CSS } from '@dnd-kit/utilities'
 
-function MovementRow({ mov, projectId }: { mov: MovementDto; projectId: string }) {
-  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `mov:${mov.id}` })
+function TransactionRow({ tx, projectId }: { tx: TransactionDto; projectId: string }) {
+  const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: `tx:${tx.id}` })
   const { fetchTree } = useAccountStore()
 
-  const [editDesc, setEditDesc] = useState(mov.description ?? '')
-  const [editDate, setEditDate] = useState(mov.movementDate.slice(0, 10))
-  const [editAmount, setEditAmount] = useState(String(mov.amount))
+  const [editDesc, setEditDesc] = useState(tx.description ?? '')
+  const [editDate, setEditDate] = useState(tx.transactionDate.slice(0, 10))
+  const [editAmount, setEditAmount] = useState(String(tx.amount))
   const [activeField, setActiveField] = useState<'desc' | 'date' | 'amount' | null>(null)
   const [deleteConfirm, setDeleteConfirm] = useState(false)
   const deleteRef = useRef<HTMLDivElement>(null)
 
-  // sync values when mov updates after fetchTree
+  // sync values when tx updates after fetchTree
   useEffect(() => {
     if (activeField === null) {
-      setEditDesc(mov.description ?? '')
-      setEditDate(mov.movementDate.slice(0, 10))
-      setEditAmount(String(mov.amount))
+      setEditDesc(tx.description ?? '')
+      setEditDate(tx.transactionDate.slice(0, 10))
+      setEditAmount(String(tx.amount))
     }
-  }, [mov.description, mov.movementDate, mov.amount])
+  }, [tx.description, tx.transactionDate, tx.amount])
 
   useEffect(() => {
     if (!deleteConfirm) return
@@ -39,24 +39,24 @@ function MovementRow({ mov, projectId }: { mov: MovementDto; projectId: string }
 
   async function saveField(field: 'desc' | 'date' | 'amount', value: string) {
     setActiveField(null)
-    const payload: Parameters<typeof movementService.updateMovement>[1] = {}
+    const payload: Parameters<typeof transactionService.updateTransaction>[1] = {}
     if (field === 'desc') payload.description = value.trim() || undefined
-    if (field === 'date') payload.movementDate = value + 'T00:00:00Z'
-    if (field === 'amount') payload.amount = parseFloat(value) || mov.amount
+    if (field === 'date') payload.transactionDate = value + 'T00:00:00Z'
+    if (field === 'amount') payload.amount = parseFloat(value) || tx.amount
     try {
-      await movementService.updateMovement(mov.id, payload)
+      await transactionService.updateTransaction(tx.id, payload)
       await fetchTree(projectId)
     } catch (e) {
-      console.error('Save movement field failed', e)
+      console.error('Save transaction field failed', e)
     }
   }
 
   function handleKey(e: React.KeyboardEvent<HTMLInputElement>, field: 'desc' | 'date' | 'amount', value: string) {
     if (e.key === 'Enter') { e.preventDefault(); saveField(field, value) }
     if (e.key === 'Escape') {
-      if (field === 'desc') setEditDesc(mov.description ?? '')
-      if (field === 'date') setEditDate(mov.movementDate.slice(0, 10))
-      if (field === 'amount') setEditAmount(String(mov.amount))
+      if (field === 'desc') setEditDesc(tx.description ?? '')
+      if (field === 'date') setEditDate(tx.transactionDate.slice(0, 10))
+      if (field === 'amount') setEditAmount(String(tx.amount))
       setActiveField(null)
     }
   }
@@ -64,10 +64,10 @@ function MovementRow({ mov, projectId }: { mov: MovementDto; projectId: string }
   async function doDelete() {
     setDeleteConfirm(false)
     try {
-      await movementService.deleteMovement(mov.id)
+      await transactionService.deleteTransaction(tx.id)
       await fetchTree(projectId)
     } catch (e) {
-      console.error('Delete movement failed', e)
+      console.error('Delete transaction failed', e)
     }
   }
 
@@ -145,15 +145,15 @@ function MovementRow({ mov, projectId }: { mov: MovementDto; projectId: string }
         </span>
       )}
 
-      {/* Expand to account — only for non-consolidation movements */}
-      {!mov.isConsolidation && (
+      {/* Expand to account — only for non-consolidation transactions */}
+      {!tx.isConsolidation && (
         <button
           onClick={async () => {
             try {
-              await accountService.transformMovementToAccount(mov.id)
+              await accountService.transformTransactionToAccount(tx.id)
               await fetchTree(projectId)
             } catch (e) {
-              console.error('Transform movement to account failed', e)
+              console.error('Transform transaction to account failed', e)
             }
           }}
           title="Expand to account"
@@ -165,12 +165,12 @@ function MovementRow({ mov, projectId }: { mov: MovementDto; projectId: string }
         </button>
       )}
 
-      {/* Revert consolidation — only for consolidation movements */}
-      {mov.isConsolidation && (
+      {/* Revert consolidation — only for consolidation transactions */}
+      {tx.isConsolidation && (
         <button
           onClick={async () => {
             try {
-              await movementService.revertConsolidation(mov.id)
+              await transactionService.revertConsolidation(tx.id)
               await fetchTree(projectId)
             } catch (e) {
               console.error('Revert consolidation failed', e)
@@ -216,9 +216,9 @@ interface Props {
   siblingIds?: string[]
 }
 
-function hasMovementsInSubtree(account: AccountTreeDto): boolean {
-  if (account.movements.length > 0) return true
-  return account.subAccounts.some(hasMovementsInSubtree)
+function hasTransactionsInSubtree(account: AccountTreeDto): boolean {
+  if (account.transactions.length > 0) return true
+  return account.subAccounts.some(hasTransactionsInSubtree)
 }
 
 export function AccountTreeNode({ node, projectId, depth = 0, parentId, grandparentId, siblingIds }: Props) {
@@ -254,15 +254,15 @@ export function AccountTreeNode({ node, projectId, depth = 0, parentId, grandpar
   const [submitting, setSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
 
-  // Add movement modal
-  const [addMovOpen, setAddMovOpen] = useState(false)
-  const [movDescription, setMovDescription] = useState('')
-  const [movAmount, setMovAmount] = useState('')
-  const [movDate, setMovDate] = useState(() => new Date().toISOString().slice(0, 10))
-  const [movSubmitting, setMovSubmitting] = useState(false)
-  const [movError, setMovError] = useState<string | null>(null)
-  const movDescRef = useRef<HTMLInputElement>(null)
-  const movAmountRef = useRef<HTMLInputElement>(null)
+  // Add transaction modal
+  const [addTxOpen, setAddTxOpen] = useState(false)
+  const [txDescription, setTxDescription] = useState('')
+  const [txAmount, setTxAmount] = useState('')
+  const [txDate, setTxDate] = useState(() => new Date().toISOString().slice(0, 10))
+  const [txSubmitting, setTxSubmitting] = useState(false)
+  const [txError, setTxError] = useState<string | null>(null)
+  const txDescRef = useRef<HTMLInputElement>(null)
+  const txAmountRef = useRef<HTMLInputElement>(null)
 
   // Edit in-place and inline delete
   const [editingName, setEditingName] = useState(false)
@@ -274,8 +274,8 @@ export function AccountTreeNode({ node, projectId, depth = 0, parentId, grandpar
   const totalSpent = node.totalAmount ?? 0
   const budgetDelta = computeBudgetDelta(budget, totalSpent, budgetDeltaMode)
 
-  const hasChildren = node.subAccounts.length > 0 || node.movements.length > 0
-  const hasBudgetImpact = hasMovementsInSubtree(node)
+  const hasChildren = node.subAccounts.length > 0 || node.transactions.length > 0
+  const hasBudgetImpact = hasTransactionsInSubtree(node)
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -356,98 +356,98 @@ export function AccountTreeNode({ node, projectId, depth = 0, parentId, grandpar
     }
   }
 
-  function openAddMov() {
+  function openAddTx() {
     setMenuOpen(false)
-    setMovDescription('')
-    setMovAmount('')
-    setMovDate(new Date().toISOString().slice(0, 10))
-    setMovError(null)
-    setAddMovOpen(true)
+    setTxDescription('')
+    setTxAmount('')
+    setTxDate(new Date().toISOString().slice(0, 10))
+    setTxError(null)
+    setAddTxOpen(true)
   }
 
-  function closeAddMov() {
-    setAddMovOpen(false)
-    setMovError(null)
+  function closeAddTx() {
+    setAddTxOpen(false)
+    setTxError(null)
   }
 
-  function resetMovementForm() {
-    setMovDate(new Date().toISOString().slice(0, 10))
-    setMovDescription('')
-    setMovAmount('')
-    setMovError(null)
+  function resetTransactionForm() {
+    setTxDate(new Date().toISOString().slice(0, 10))
+    setTxDescription('')
+    setTxAmount('')
+    setTxError(null)
   }
 
-  async function saveMovement(): Promise<boolean> {
-    if (!movAmount) return false
-    setMovSubmitting(true)
-    setMovError(null)
+  async function saveTransaction(): Promise<boolean> {
+    if (!txAmount) return false
+    setTxSubmitting(true)
+    setTxError(null)
     try {
-      await movementService.createMovement({
+      await transactionService.createTransaction({
         accountId: node.id,
-        amount: parseFloat(movAmount),
-        movementDate: movDate + 'T00:00:00Z',
-        description: movDescription.trim() || undefined,
+        amount: parseFloat(txAmount),
+        transactionDate: txDate + 'T00:00:00Z',
+        description: txDescription.trim() || undefined,
       })
       await fetchTree(projectId)
       return true
     } catch {
-      setMovError('Failed to add movement. Please try again.')
+      setTxError('Failed to add transaction. Please try again.')
       return false
     } finally {
-      setMovSubmitting(false)
+      setTxSubmitting(false)
     }
   }
 
-  async function submitMovementAndClose() {
-    if (await saveMovement()) closeAddMov()
+  async function submitTransactionAndClose() {
+    if (await saveTransaction()) closeAddTx()
   }
 
-  async function submitMovementAndContinue() {
-    if (await saveMovement()) {
-      resetMovementForm()
-      setTimeout(() => movDescRef.current?.focus(), 50)
+  async function submitTransactionAndContinue() {
+    if (await saveTransaction()) {
+      resetTransactionForm()
+      setTimeout(() => txDescRef.current?.focus(), 50)
     }
   }
 
-  async function handleAddMov(e: React.SyntheticEvent) {
+  async function handleAddTx(e: React.SyntheticEvent) {
     e.preventDefault()
-    await submitMovementAndClose()
+    await submitTransactionAndClose()
   }
 
-  async function handleAddMovAndContinue(e: React.SyntheticEvent) {
+  async function handleAddTxAndContinue(e: React.SyntheticEvent) {
     e.preventDefault()
-    await submitMovementAndContinue()
+    await submitTransactionAndContinue()
   }
 
-  function handleAddMovModalKeyDown(e: React.KeyboardEvent<HTMLFormElement>) {
+  function handleAddTxModalKeyDown(e: React.KeyboardEvent<HTMLFormElement>) {
     if (e.key !== 'Escape') return
     e.preventDefault()
-    closeAddMov()
+    closeAddTx()
   }
 
   function handleDateFieldKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key !== 'Enter') return
     e.preventDefault()
-    movDescRef.current?.focus()
+    txDescRef.current?.focus()
   }
 
   function handleDescriptionFieldKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key !== 'Enter') return
     e.preventDefault()
-    movAmountRef.current?.focus()
+    txAmountRef.current?.focus()
   }
 
   function handleAmountFieldKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
     if (e.key !== 'Enter') return
     e.preventDefault()
-    if (movSubmitting || !movAmount) return
-    void submitMovementAndContinue()
+    if (txSubmitting || !txAmount) return
+    void submitTransactionAndContinue()
   }
 
   async function handleConsolidate() {
     setMenuOpen(false)
     try {
-      await accountService.consolidateToMovement(node.id)
+      await accountService.consolidateToTransaction(node.id)
       await fetchTree(projectId)
     } catch (e) {
       console.error('Consolidate failed', e)
@@ -599,9 +599,9 @@ export function AccountTreeNode({ node, projectId, depth = 0, parentId, grandpar
           <div className="flex w-28 items-center justify-end gap-1">
             <button
               type="button"
-              onClick={openAddMov}
+              onClick={openAddTx}
               className="rounded-md px-2 py-1 text-sm font-semibold text-indigo-600 transition-colors hover:bg-indigo-50 hover:text-indigo-700"
-              title="Add movement"
+              title="Add transaction"
             >
               +
             </button>
@@ -652,7 +652,7 @@ export function AccountTreeNode({ node, projectId, depth = 0, parentId, grandpar
                         onClick={handleConsolidate}
                         className="w-full px-4 py-2 text-left text-sm text-gray-700 hover:bg-gray-50"
                       >
-                        ↦ Consolidate to movement
+                        ↦ Consolidate to transaction
                       </button>
                     </>
                   )}
@@ -687,34 +687,34 @@ export function AccountTreeNode({ node, projectId, depth = 0, parentId, grandpar
                 siblingIds={node.subAccounts.map(c => c.id)}
               />
             ))}
-            {node.movements.map((mov) => (
-              <MovementRow key={mov.id} mov={mov} projectId={projectId} />
+            {node.transactions.map((tx) => (
+              <TransactionRow key={tx.id} tx={tx} projectId={projectId} />
             ))}
           </div>
         )}
       </div>
 
-      {/* Add movement modal */}
-      {addMovOpen && (
+      {/* Add transaction modal */}
+      {addTxOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 backdrop-blur-sm"
-          onClick={closeAddMov}
+          onClick={closeAddTx}
         >
           <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <h2 className="mb-1 text-base font-semibold text-gray-900">Add movement</h2>
+            <h2 className="mb-1 text-base font-semibold text-gray-900">Add transaction</h2>
             <p className="mb-5 text-sm text-gray-500">To <span className="font-medium text-gray-700">{node.name}</span></p>
 
             <form
-              onSubmit={handleAddMovAndContinue}
-              onKeyDown={handleAddMovModalKeyDown}
+              onSubmit={handleAddTxAndContinue}
+              onKeyDown={handleAddTxModalKeyDown}
               className="space-y-4"
             >
               <div>
                 <label className="mb-1 block text-xs font-medium text-gray-600">Date *</label>
                 <input
                   type="date"
-                  value={movDate}
-                  onChange={(e) => setMovDate(e.target.value)}
+                  value={txDate}
+                  onChange={(e) => setTxDate(e.target.value)}
                   onKeyDown={handleDateFieldKeyDown}
                   className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
                 />
@@ -722,10 +722,10 @@ export function AccountTreeNode({ node, projectId, depth = 0, parentId, grandpar
               <div>
                 <label className="mb-1 block text-xs font-medium text-gray-600">Description</label>
                 <input
-                  ref={movDescRef}
+                  ref={txDescRef}
                   autoFocus
-                  value={movDescription}
-                  onChange={(e) => setMovDescription(e.target.value)}
+                  value={txDescription}
+                  onChange={(e) => setTxDescription(e.target.value)}
                   onKeyDown={handleDescriptionFieldKeyDown}
                   placeholder="e.g. January invoice"
                   className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
@@ -734,43 +734,43 @@ export function AccountTreeNode({ node, projectId, depth = 0, parentId, grandpar
               <div>
                 <label className="mb-1 block text-xs font-medium text-gray-600">Amount *</label>
                 <input
-                  ref={movAmountRef}
+                  ref={txAmountRef}
                   type="number"
                   step="0.01"
-                  value={movAmount}
-                  onChange={(e) => setMovAmount(e.target.value)}
+                  value={txAmount}
+                  onChange={(e) => setTxAmount(e.target.value)}
                   onKeyDown={handleAmountFieldKeyDown}
                   placeholder="0.00"
                   className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
                 />
               </div>
 
-              {movError && (
-                <p className="text-xs text-red-500">{movError}</p>
+              {txError && (
+                <p className="text-xs text-red-500">{txError}</p>
               )}
 
               <div className="flex justify-end gap-2 pt-1">
                 <button
                   type="button"
-                  onClick={closeAddMov}
+                  onClick={closeAddTx}
                   className="rounded-lg px-4 py-2 text-sm text-gray-500 hover:bg-gray-100"
                 >
                   Escape
                 </button>
                 <button
                   type="submit"
-                  disabled={movSubmitting || !movAmount}
+                  disabled={txSubmitting || !txAmount}
                   className="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
                 >
-                  {movSubmitting ? 'Saving…' : 'Save & continue'}
+                  {txSubmitting ? 'Saving…' : 'Save & continue'}
                 </button>
                 <button
                   type="button"
-                  onClick={handleAddMov}
-                  disabled={movSubmitting || !movAmount}
+                  onClick={handleAddTx}
+                  disabled={txSubmitting || !txAmount}
                   className="rounded-lg border border-indigo-300 px-4 py-2 text-sm font-medium text-indigo-600 hover:bg-indigo-50 disabled:opacity-50"
                 >
-                  {movSubmitting ? 'Saving…' : 'Save & close'}
+                  {txSubmitting ? 'Saving…' : 'Save & close'}
                 </button>
               </div>
             </form>

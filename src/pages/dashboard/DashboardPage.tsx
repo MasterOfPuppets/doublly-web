@@ -4,7 +4,7 @@ import { useAccountStore } from '../../stores/accountStore'
 import { ProjectCard } from '../../components/ui/ProjectCard'
 import { useAppDialog } from '../../components/ui/AppDialog'
 import type { AccountDto } from '../../types'
-import { accountService, movementService } from '../../services/accountService'
+import { accountService, transactionService } from '../../services/accountService'
 import { detectLanguage, type AppLanguage } from '../../lib/locale'
 
 const DEMO_LABELS = {
@@ -98,8 +98,8 @@ export function DashboardPage() {
       const createAccount = (name: string, parentAccountId?: string) =>
         accountService.createAccount({ name, referenceValue: 0, parentAccountId })
 
-      const createMovement = (accountId: string, description: string, amount: number) =>
-        movementService.createMovement({ accountId, description, amount, movementDate: today })
+      const createTransaction = (accountId: string, description: string, amount: number) =>
+        transactionService.createTransaction({ accountId, description, amount, transactionDate: today })
 
       const painting = await createAccount(label.painting, project.id)
       const tiles = await createAccount(label.tiles, project.id)
@@ -112,11 +112,11 @@ export function DashboardPage() {
       const ceiling = await createAccount(label.ceiling, painting.id)
       const walls = await createAccount(label.walls, painting.id)
 
-      await createMovement(ceiling.id, label.whitePaint, 450)
-      await createMovement(walls.id, label.antiMouldPaint, 670)
-      await createMovement(painting.id, label.labour, 300)
-      await createMovement(tiles.id, label.tilesPurchase, 800)
-      await createMovement(tiles.id, label.tilesLabour, 500)
+      await createTransaction(ceiling.id, label.whitePaint, 450)
+      await createTransaction(walls.id, label.antiMouldPaint, 670)
+      await createTransaction(painting.id, label.labour, 300)
+      await createTransaction(tiles.id, label.tilesPurchase, 800)
+      await createTransaction(tiles.id, label.tilesLabour, 500)
 
       await fetchProjects()
       navigate(`/projects/${project.id}`)

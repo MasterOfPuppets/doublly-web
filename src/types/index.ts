@@ -35,15 +35,15 @@ export interface AccountTreeDto {
   deviation: number
   nodeState: AccountNodeStateDto
   businessState: AccountBusinessStateDto
-  movements: MovementDto[]
+  transactions: TransactionDto[]
   subAccounts: AccountTreeDto[]
 }
 
-export interface MovementDto {
+export interface TransactionDto {
   id: string
   accountId: string
   amount: number
-  movementDate: string
+  transactionDate: string
   description: string | null
   createdAt: string
   updatedAt: string

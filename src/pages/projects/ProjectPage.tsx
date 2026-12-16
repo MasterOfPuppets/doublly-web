@@ -11,10 +11,10 @@ import {
   type DragEndEvent,
 } from '@dnd-kit/core'
 import { useAccountStore } from '../../stores/accountStore'
-import { accountService, movementService } from '../../services/accountService'
+import { accountService, transactionService } from '../../services/accountService'
 import { AccountTreeNode } from '../../components/ui/AccountTreeNode'
 import { formatCurrencyEUR } from '../../lib/currency'
-import type { AccountTreeDto, MovementDto } from '../../types'
+import type { AccountTreeDto, TransactionDto } from '../../types'
 
 function findNode(tree: AccountTreeDto, id: string): AccountTreeDto | null {
   if (tree.id === id) return tree
@@ -25,12 +25,12 @@ function findNode(tree: AccountTreeDto, id: string): AccountTreeDto | null {
   return null
 }
 
-function findMovement(tree: AccountTreeDto, id: string): MovementDto | null {
-  for (const mov of tree.movements) {
-    if (mov.id === id) return mov
+function findTransaction(tree: AccountTreeDto, id: string): TransactionDto | null {
+  for (const tx of tree.transactions) {
+    if (tx.id === id) return tx
   }
   for (const child of tree.subAccounts) {
-    const found = findMovement(child, id)
+    const found = findTransaction(child, id)
     if (found) return found
   }
   return null
@@ -65,15 +65,15 @@ export function ProjectPage() {
     if (!overId.startsWith('into:')) return
     const targetParentId = overId.replace('into:', '')
 
-    // Movement drag → move to another account
-    if (activeId.startsWith('mov:')) {
-      const movId = activeId.replace('mov:', '')
-      if (movId === targetParentId) return
+    // Transaction drag → move to another account
+    if (activeId.startsWith('tx:')) {
+      const txId = activeId.replace('tx:', '')
+      if (txId === targetParentId) return
       try {
-        await movementService.updateMovement(movId, { accountId: targetParentId })
+        await transactionService.updateTransaction(txId, { accountId: targetParentId })
         await fetchTree(id!)
       } catch (e) {
-        console.error('Move movement failed', e)
+        console.error('Move transaction failed', e)
       }
       return
     }
@@ -89,8 +89,8 @@ export function ProjectPage() {
   }
 
   const activeNode = activeId && selectedTree ? findNode(selectedTree, activeId) : null
-  const activeMovId = activeId?.startsWith('mov:') ? activeId.replace('mov:', '') : null
-  const activeMov = activeMovId && selectedTree ? findMovement(selectedTree, activeMovId) : null
+  const activeTxId = activeId?.startsWith('tx:') ? activeId.replace('tx:', '') : null
+  const activeTx = activeTxId && selectedTree ? findTransaction(selectedTree, activeTxId) : null
 
   return (
     <DndContext
@@ -135,11 +135,11 @@ export function ProjectPage() {
             <span className="font-medium text-gray-900">{activeNode.name}</span>
           </div>
         )}
-        {activeMov && (
+        {activeTx && (
           <div className="flex items-center gap-4 rounded-lg border border-indigo-300 bg-white px-4 py-2.5 text-sm opacity-90 shadow-xl">
             <span className="text-gray-300">⠿</span>
-            <span className="text-gray-600">{activeMov.description ?? '—'}</span>
-            <span className="font-semibold text-gray-800">{formatCurrencyEUR(activeMov.amount)}</span>
+            <span className="text-gray-600">{activeTx.description ?? '—'}</span>
+            <span className="font-semibold text-gray-800">{formatCurrencyEUR(activeTx.amount)}</span>
           </div>
         )}
       </DragOverlay>

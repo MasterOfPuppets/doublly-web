@@ -1,5 +1,5 @@
 import { api } from './api'
-import type { AccountDto, AccountTreeDto, MovementDto } from '../types'
+import type { AccountDto, AccountTreeDto, TransactionDto } from '../types'
 
 export const accountService = {
   getProjects: () => api.get<AccountDto[]>('/accounts/projects'),
@@ -24,21 +24,21 @@ export const accountService = {
   reorderAccounts: (parentAccountId: string, orderedIds: string[]) =>
     api.patch<void>('/accounts/reorder', { parentAccountId, orderedIds }),
 
-  transformMovementToAccount: (movementId: string) =>
-    api.post<AccountDto>(`/accounts/from-movement/${movementId}`, {}),
+  transformTransactionToAccount: (transactionId: string) =>
+    api.post<AccountDto>(`/accounts/from-transaction/${transactionId}`, {}),
 
-  consolidateToMovement: (accountId: string) =>
-    api.post<MovementDto>(`/accounts/${accountId}/consolidate`, {}),
+  consolidateToTransaction: (accountId: string) =>
+    api.post<TransactionDto>(`/accounts/${accountId}/consolidate`, {}),
 }
 
-export const movementService = {
-  createMovement: (data: { accountId: string; amount: number; movementDate: string; description?: string }) =>
-    api.post<MovementDto>('/movements', data),
+export const transactionService = {
+  createTransaction: (data: { accountId: string; amount: number; transactionDate: string; description?: string }) =>
+    api.post<TransactionDto>('/transactions', data),
 
-  updateMovement: (id: string, data: { amount?: number; movementDate?: string; description?: string; accountId?: string }) =>
-    api.patch<MovementDto>(`/movements/${id}`, data),
+  updateTransaction: (id: string, data: { amount?: number; transactionDate?: string; description?: string; accountId?: string }) =>
+    api.patch<TransactionDto>(`/transactions/${id}`, data),
 
-  deleteMovement: (id: string) => api.delete<void>(`/movements/${id}`),
+  deleteTransaction: (id: string) => api.delete<void>(`/transactions/${id}`),
 
-  revertConsolidation: (id: string) => api.post<void>(`/movements/${id}/revert-consolidation`, {}),
+  revertConsolidation: (id: string) => api.post<void>(`/transactions/${id}/revert-consolidation`, {}),
 }
