@@ -2,11 +2,52 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAccountStore } from '../../stores/accountStore'
 import { ProjectCard } from '../../components/ui/ProjectCard'
+import { useAppDialog } from '../../components/ui/AppDialog'
+import type { AccountDto } from '../../types'
 import { accountService, movementService } from '../../services/accountService'
+import { detectLanguage, type AppLanguage } from '../../lib/locale'
+
+const DEMO_LABELS = {
+  pt: {
+    project: 'Renovação da cozinha',
+    painting: 'Pinturas',
+    tiles: 'Substituição dos azulejos',
+    flooring: 'Substituição do pavimento',
+    cabinets: 'Móveis e balcão',
+    largeAppliances: 'Electrodomésticos grandes',
+    smallAppliances: 'Electrodomésticos de bancada',
+    lighting: 'Iluminação',
+    ceiling: 'Teto',
+    walls: 'Paredes',
+    whitePaint: 'Tinta branca',
+    antiMouldPaint: 'Tinta antifungos e antibolores',
+    labour: 'Mão de obra',
+    tilesPurchase: 'Azulejos 40m2',
+    tilesLabour: 'Mão de obra 40m2',
+  },
+  en: {
+    project: 'Kitchen renovation',
+    painting: 'Painting',
+    tiles: 'Tile replacement',
+    flooring: 'Flooring replacement',
+    cabinets: 'Cabinets and countertop',
+    largeAppliances: 'Large appliances',
+    smallAppliances: 'Countertop appliances',
+    lighting: 'Lighting',
+    ceiling: 'Ceiling',
+    walls: 'Walls',
+    whitePaint: 'White paint',
+    antiMouldPaint: 'Anti-mould paint',
+    labour: 'Labour',
+    tilesPurchase: 'Tiles 40m2',
+    tilesLabour: 'Tiling labour 40m2',
+  },
+} satisfies Record<AppLanguage, Record<string, string>>
 
 export function DashboardPage() {
   const { projects, projectsLoading, error, fetchProjects } = useAccountStore()
   const navigate = useNavigate()
+  const { confirm, alert } = useAppDialog()
   const [creatingDemo, setCreatingDemo] = useState(false)
   const [demoError, setDemoError] = useState<string | null>(null)
 
@@ -16,6 +57,22 @@ export function DashboardPage() {
 
   function handleEditProject(id: string) {
     navigate(`/projects/${id}/edit`)
+  }
+
+  async function handleDeleteProject(project: AccountDto) {
+    const confirmed = await confirm(
+      `Delete "${project.name}" with all its accounts and expenses? This cannot be undone.`,
+      { title: 'Delete project', confirmLabel: 'Delete', cancelLabel: 'Cancel' }
+    )
+    if (!confirmed) return
+
+    try {
+      await accountService.deleteAccount(project.id)
+      await fetchProjects()
+    } catch (e) {
+      console.error('Delete project failed', e)
+      await alert('Failed to delete project. Please try again.', { title: 'Delete project' })
+    }
   }
 
   useEffect(() => {
@@ -31,9 +88,10 @@ export function DashboardPage() {
     try {
       const today = new Date().toISOString().slice(0, 10) + 'T00:00:00Z'
       const nextProjectNumber = projects.length + 1
+      const label = DEMO_LABELS[detectLanguage()]
 
       const project = await accountService.createAccount({
-        name: `Renovação da cozinha - ${nextProjectNumber}`,
+        name: `${label.project} - ${nextProjectNumber}`,
         referenceValue: 5000,
       })
 
@@ -43,22 +101,22 @@ export function DashboardPage() {
       const createMovement = (accountId: string, description: string, amount: number) =>
         movementService.createMovement({ accountId, description, amount, movementDate: today })
 
-      const pinturas = await createAccount('Pinturas', project.id)
-      const azulejos = await createAccount('Substituição dos azulejos', project.id)
-      await createAccount('Substituição do pavimento', project.id)
-      await createAccount('Móveis e balcão', project.id)
-      await createAccount('Electrodomésticos grandes', project.id)
-      await createAccount('Electrodomésticos de bancada', project.id)
-      await createAccount('Iluminação', project.id)
+      const painting = await createAccount(label.painting, project.id)
+      const tiles = await createAccount(label.tiles, project.id)
+      await createAccount(label.flooring, project.id)
+      await createAccount(label.cabinets, project.id)
+      await createAccount(label.largeAppliances, project.id)
+      await createAccount(label.smallAppliances, project.id)
+      await createAccount(label.lighting, project.id)
 
-      const teto = await createAccount('Teto', pinturas.id)
-      const paredes = await createAccount('Paredes', pinturas.id)
+      const ceiling = await createAccount(label.ceiling, painting.id)
+      const walls = await createAccount(label.walls, painting.id)
 
-      await createMovement(teto.id, 'Tinta branca Leroy Merlin', 450)
-      await createMovement(paredes.id, 'Tinta Antifungos e Antibolores', 670)
-      await createMovement(pinturas.id, 'Mão de obra', 300)
-      await createMovement(azulejos.id, 'Azulejos 40m2', 800)
-      await createMovement(azulejos.id, 'Mão de obra 40m2', 500)
+      await createMovement(ceiling.id, label.whitePaint, 450)
+      await createMovement(walls.id, label.antiMouldPaint, 670)
+      await createMovement(painting.id, label.labour, 300)
+      await createMovement(tiles.id, label.tilesPurchase, 800)
+      await createMovement(tiles.id, label.tilesLabour, 500)
 
       await fetchProjects()
       navigate(`/projects/${project.id}`)
@@ -141,6 +199,7 @@ export function DashboardPage() {
               project={p}
               onOpen={handleOpenProject}
               onEdit={handleEditProject}
+              onDelete={handleDeleteProject}
             />
           ))}
         </div>

@@ -6,9 +6,10 @@ interface Props {
   project: AccountDto
   onOpen: (id: string) => void
   onEdit: (id: string) => void
+  onDelete: (project: AccountDto) => void
 }
 
-export function ProjectCard({ project, onOpen, onEdit }: Props) {
+export function ProjectCard({ project, onOpen, onEdit, onDelete }: Props) {
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -31,6 +32,11 @@ export function ProjectCard({ project, onOpen, onEdit }: Props) {
   function handleEdit() {
     setMenuOpen(false)
     onEdit(project.id)
+  }
+
+  function handleDelete() {
+    setMenuOpen(false)
+    onDelete(project)
   }
 
   return (
@@ -109,8 +115,8 @@ export function ProjectCard({ project, onOpen, onEdit }: Props) {
             </button>
             <button
               type="button"
-              disabled
-              className="w-full cursor-not-allowed px-4 py-2 text-left text-sm text-gray-300"
+              onClick={handleDelete}
+              className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50"
             >
               Delete
             </button>
